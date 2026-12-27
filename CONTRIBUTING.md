@@ -104,7 +104,11 @@ A maintainer merges with **Rebase and merge** on GitHub, without ticking the box
 
 GitHub rewrites each commit: it gets a new hash and GitHub as committer. Its author, message and `Signed-off-by` lines stay.
 
-**Emergencies.** A maintainer may bypass the rules, or push to `main`, only to repair a broken `main`, fix a security problem or unblock a release. They write the reason, the commit and what was skipped in the pull request, or in an issue for a direct push. For a security problem that is not public yet, they write it in the private advisory instead. Another maintainer then reviews the change and records the review in the same place.
+**Bypassing the rules.** Members of the `core` team have all rights on Baseveo's repositories. They may bypass the rules above, push to `main`, or approve a publication in place of its usual approver. They need neither another maintainer's agreement nor a later review.
+
+They write the reason in one line, in the pull request, or in an issue for a direct push or a publication. For a security problem that is not public yet, they write it in the private advisory instead.
+
+A published version tag is never moved or deleted, by `core` either.
 
 ## License
 
