@@ -1,0 +1,122 @@
+# Looks every day for known vulnerabilities in the dependencies of every repository, on main: one can
+# be published without any change here. Keeps a single issue in this repository, opened when there is
+# one and closed when there is none. If a check cannot run, the workflow fails and the issue stays as
+# it is.
+name: vulnerabilities
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vulnerabilities
+  cancel-in-progress: false
+
+# Named, so that a failure before a pipe is a failure too (pipefail).
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    if: github.repository == 'baseveo/.github'
+    name: ${{ matrix.repository }} (${{ matrix.check }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { repository: baseveo-auth, check: govulncheck }
+          - { repository: baseveo-cli, check: govulncheck }
+          - { repository: baseveo-functions, check: govulncheck }
+          - { repository: baseveo-gateway, check: govulncheck }
+          - { repository: baseveo-go, check: govulncheck }
+          - { repository: baseveo-meta, check: govulncheck }
+          - { repository: baseveo-realtime, check: govulncheck }
+          - { repository: baseveo-rest, check: govulncheck }
+          - { repository: baseveo-storage, check: govulncheck }
+          # Its go.mod names no patch version: the image takes the latest one.
+          - { repository: baseveo-studio, check: govulncheck, folder: server, go: '1.27' }
+          - { repository: baseveo-js, check: pnpm }
+          - { repository: baseveo-site, check: pnpm }
+          - { repository: baseveo-studio, check: pnpm }
+    env:
+      REPOSITORY: ${{ matrix.repository }}
+      CHECK: ${{ matrix.check }}
+      FOLDER: source/${{ matrix.folder || '.' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tools
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Baseveo/${{ matrix.repository }}
+          ref: main
+          path: source
+          persist-credentials: false
+
+      # The versions are those of reusable-security.yml.
+      - if: matrix.check == 'govulncheck'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          go-version-file: ${{ !matrix.go && format('{0}/go.mod', env.FOLDER) || '' }}
+          check-latest: ${{ matrix.go != '' }}
+          cache: false
+      - name: Look for known vulnerabilities in the Go code and its dependencies
+        if: matrix.check == 'govulncheck'
+        # With this format, a vulnerability is not an error: only a check that could not run is.
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          cd "$FOLDER"
+          "$(go env GOPATH)/bin/govulncheck" -format json ./... > "$RUNNER_TEMP/output"
+      - if: matrix.check == 'pnpm'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.33.3
+      - name: Look for known vulnerabilities in the production npm dependencies
+        if: matrix.check == 'pnpm'
+        # Can exit with 1 for a vulnerability or for an error: the next step tells them apart.
+        run: |
+          cd "$FOLDER"
+          pnpm audit --prod --json > "$RUNNER_TEMP/output" || test $? = 1
+
+      - name: Read the result
+        run: |
+          mkdir "$RUNNER_TEMP/result"
+          python3 -I tools/scripts/vulnerabilities.py read "$CHECK" "$REPOSITORY" "$RUNNER_TEMP/output" |
+            tee "$RUNNER_TEMP/result/$REPOSITORY-$CHECK.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.repository }}-${{ matrix.check }}
+          path: ${{ runner.temp }}/result
+          if-no-files-found: error
+          retention-days: 7
+
+  # Runs only when every check gave a result.
+  report:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/results
+          merge-multiple: true
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 -I scripts/vulnerabilities.py report "$RUNNER_TEMP/results" | tee "$GITHUB_STEP_SUMMARY"
