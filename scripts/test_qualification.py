@@ -112,6 +112,20 @@ class Authorization(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "internal_errors_ppm"):
             self.validate()
 
+    def test_each_kind_of_cold_start_has_its_own_limit(self):
+        for kind, limit in {"cold": 100000, "cold_quiet": 100000, "cold_alone": 400000}.items():
+            with self.subTest(kind):
+                self.record = manifest()
+                metrics = self.record["checks"]["functions"]["metrics"]
+                metrics[f"{kind}_p50_us"] = limit
+                self.validate()
+                metrics[f"{kind}_p50_us"] = limit + 1
+                with self.assertRaisesRegex(ValueError, f"limit exceeded: functions.{kind}_p50_us"):
+                    self.validate()
+                del metrics[f"{kind}_p50_us"]
+                with self.assertRaisesRegex(ValueError, f"missing functions metric: {kind}_p50_us"):
+                    self.validate()
+
     def test_reject_json_key_shadowing(self):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             policy.unique([("ssr", "failed"), ("ssr", "success")])

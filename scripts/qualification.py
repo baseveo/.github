@@ -46,6 +46,8 @@ LIMITS = {
     "functions": {
         "warm_p50_us": 5000, "warm_p95_us": 15000, "warm_p99_us": 30000,
         "cold_p50_us": 100000, "cold_p95_us": 300000, "cold_p99_us": 500000,
+        "cold_quiet_p50_us": 100000, "cold_quiet_p95_us": 300000, "cold_quiet_p99_us": 500000,
+        "cold_alone_p50_us": 400000, "cold_alone_p95_us": 600000, "cold_alone_p99_us": 900000,
         "auth_p50_us": 10000, "auth_p95_us": 25000, "auth_p99_us": 50000,
         "recovery_ms": 5000, "propagation_ms": 5000, "rollback_ms": 10000,
         "internal_errors_ppm": 999,
