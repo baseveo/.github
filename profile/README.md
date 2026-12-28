@@ -53,7 +53,7 @@ The gateway is the only public entry point. It verifies the API key and the user
 
 | Repo | What it does |
 | --- | --- |
-| [baseveo-js](https://github.com/Baseveo/baseveo-js) | TypeScript client SDK (`@baseveo/baseveo-js`, not yet published on npm) |
+| [baseveo-js](https://github.com/Baseveo/baseveo-js) | TypeScript client SDK ([`@baseveo/baseveo-js`](https://www.npmjs.com/package/@baseveo/baseveo-js) on npm) |
 | [baseveo-cli](https://github.com/Baseveo/baseveo-cli) | Developer CLI: init a project, run it locally, migrations, generated types |
 | [baseveo-studio](https://github.com/Baseveo/baseveo-studio) | Web dashboard: tables, SQL editor, users, files |
 
@@ -74,7 +74,7 @@ baseveo init    # creates baseveo/ with config, secrets and migrations
 baseveo start   # runs the whole stack locally and prints its URL and keys
 ```
 
-Then connect from your app with the SDK, built from [baseveo-js](https://github.com/Baseveo/baseveo-js) until it is published on npm:
+Then install the SDK with `npm install @baseveo/baseveo-js` and connect from your app:
 
 ```ts
 import { createClient } from '@baseveo/baseveo-js';
