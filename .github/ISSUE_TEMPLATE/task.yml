@@ -1,39 +1,39 @@
-name: Tâche
-description: Décrire un travail convenu pour qu’une autre personne puisse le réaliser et le vérifier.
+name: Task
+description: Describe agreed work so that someone else can do it and check it.
 projects: ["Baseveo/1"]
 body:
   - type: markdown
     attributes:
       value: |
-        Rédigez le titre et la description en français. L’issue doit suffire pour réaliser, tester et documenter le travail sans avoir suivi la discussion. Conservez les commandes, les identifiants et les erreurs à l’identique.
-        Ajoutez `needs-details` si une rubrique obligatoire est incomplète et `needs-decision` si un choix reste à faire. Consultez le [guide de contribution](https://github.com/Baseveo/.github/blob/main/CONTRIBUTING.md#issues).
+        Write the title and the description in English. The issue must be enough to do, test and document the work without having followed the discussion. Keep commands, identifiers and error messages as they are.
+        Add `needs-details` if a required section is incomplete, and `needs-decision` if a choice is still open. See the [contribution guide](https://github.com/Baseveo/.github/blob/main/CONTRIBUTING.md#issues).
   - type: textarea
     id: why
     attributes:
-      label: Pourquoi
-      description: Qui rencontre le problème et que se passe-t-il aujourd’hui ?
+      label: Why
+      description: Who has the problem, and what happens today?
     validations:
       required: true
   - type: textarea
     id: decision
     attributes:
-      label: Décision
+      label: Decision
       description: >-
-        Quels choix avez-vous envisagés pour la conception, la sécurité ou l’API ? Indiquez la solution retenue et sa justification. Écrivez « Aucune » si aucun choix ne s’impose.
+        Which options did you consider for the design, security or the API? Give the one chosen and why. Write "None" if there is no choice to make.
     validations:
       required: true
   - type: textarea
     id: behavior
     attributes:
-      label: Comportement attendu
-      description: Décrivez les actions, les résultats et les cas d’erreur. Précisez selon le cas les routes, paramètres, requêtes, réponses, codes HTTP, réglages par défaut, objets SQL, commandes ou écrans.
+      label: Expected behavior
+      description: Describe the actions, the results and the error cases. Where relevant, give the routes, parameters, requests, responses, HTTP status codes, default settings, SQL objects, commands or screens.
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: Critères de validation
-      description: Chaque case doit pouvoir être vérifiée par un test ou une commande.
+      label: Acceptance criteria
+      description: A test or a command must be able to check each box.
       value: |
         - [ ]
     validations:
@@ -41,24 +41,24 @@ body:
   - type: textarea
     id: implementation
     attributes:
-      label: Notes de mise en œuvre
-      description: Quels fichiers et modules modifier ? Précisez la démarche, le code à réutiliser et les pièges à éviter.
+      label: Implementation notes
+      description: Which files and modules change? Describe the approach, the code to reuse and the pitfalls to avoid.
     validations:
       required: true
   - type: textarea
     id: tests-docs
     attributes:
-      label: Tests et documentation
-      description: Indiquez les tests unitaires et d’intégration à écrire et les fichiers README, AGENTS.md ou pages du site à mettre à jour.
+      label: Tests and documentation
+      description: List the unit and integration tests to write, and the README, AGENTS.md or website pages to update.
     validations:
       required: true
   - type: textarea
     id: out-of-scope
     attributes:
-      label: Hors périmètre
-      description: Précisez ce que cette tâche ne couvre pas et où le reste est suivi.
+      label: Out of scope
+      description: Say what this task does not cover, and where the rest is tracked.
   - type: textarea
     id: depends-on
     attributes:
-      label: Dépendances
-      description: Indiquez les issues à terminer au préalable au format `Baseveo/<dépôt>#<numéro>`.
+      label: Dependencies
+      description: List the issues to finish first, as `Baseveo/<repository>#<number>`.
