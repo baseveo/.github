@@ -1,40 +1,40 @@
-name: Signaler un bug
-description: Une fonctionnalité ne se comporte pas comme indiqué dans la documentation.
+name: Bug report
+description: Something does not behave as the documentation says.
 projects: ["Baseveo/1"]
 body:
   - type: markdown
     attributes:
       value: |
-        Rédigez le titre et la description en français. Ne signalez jamais une faille de sécurité ici. Suivez la [procédure de signalement privé](https://github.com/Baseveo/.github/blob/main/SECURITY.md).
+        Write the title and the description in English. Never report a security vulnerability here: follow the [private reporting procedure](https://github.com/Baseveo/.github/blob/main/SECURITY.md).
   - type: textarea
     id: what-happened
     attributes:
-      label: Problème rencontré
-      description: Quelle action avez-vous effectuée ? Quel résultat attendiez-vous et qu’avez-vous obtenu ?
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
-      label: Étapes pour reproduire le problème
-      description: Donnez la séquence minimale de commandes, de requêtes ou d’instructions SQL qui reproduit le problème.
+      label: Steps to reproduce
+      description: Give the shortest sequence of commands, requests or SQL statements that reproduces the problem.
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Version
-      description: Indiquez le tag de version (par exemple v0.3.0) ou le commit.
+      description: Give the version tag (for example v0.3.0) or the commit.
     validations:
       required: true
   - type: textarea
     id: environment
     attributes:
-      label: Environnement
-      description: Comment lancez-vous Baseveo (baseveo start, Docker Compose, depuis les sources) ? Précisez le système d’exploitation et la version de Postgres.
+      label: Environment
+      description: How do you run Baseveo (baseveo start, Docker Compose, from source)? Include the operating system and the Postgres version.
   - type: textarea
     id: logs
     attributes:
-      label: Journaux et erreurs
-      description: Copiez les lignes utiles et les messages d’erreur sans les traduire. Retirez les secrets et les clés.
+      label: Logs and errors
+      description: Copy the relevant lines and error messages as they are. Remove secrets and keys.
       render: text
