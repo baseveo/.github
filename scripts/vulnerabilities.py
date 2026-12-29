@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-TITLE = "CVE dans les dépendances"
+TITLE = "Vulnerabilities in the dependencies"
 GUIDE = "https://github.com/Baseveo/baseveo-docs/blob/main/releasing.md#when-a-dependency-has-a-vulnerability"
 
 
@@ -58,9 +58,9 @@ READERS = {"govulncheck": read_govulncheck, "pnpm": read_pnpm}
 
 def describe(repository, vulnerability):
     fixed = vulnerability["fixed"]
-    return (f"- **{repository}** : [{vulnerability['name']}]({vulnerability['url']}) dans "
+    return (f"- **{repository}**: [{vulnerability['name']}]({vulnerability['url']}) in "
             f"`{vulnerability['package']}` {vulnerability['version']}, "
-            + (f"corrigée dans `{fixed}`" if fixed else "sans version corrigée pour l'instant"))
+            + (f"fixed in `{fixed}`" if fixed else "no fixed version yet"))
 
 
 def api(method, endpoint, payload=None):
@@ -87,12 +87,12 @@ def report(results, repository, run):
     if not lines:
         if issue:
             api("POST", f"{issues}/{issue['number']}/comments",
-                {"body": f"Plus aucune faille connue au [dernier contrôle]({run})."})
+                {"body": f"No known vulnerability left in the [last check]({run})."})
             api("PATCH", f"{issues}/{issue['number']}", {"state": "closed", "state_reason": "completed"})
         return lines
-    body = ("Le contrôle quotidien a trouvé des failles connues dans les dépendances de la branche "
-            "`main` :\n\n" + "\n".join(lines) + f"\n\n[Que faire]({GUIDE}). [Dernier contrôle]({run}) : "
-            "cette issue est mise à jour chaque jour, et fermée quand il n'y a plus de faille.")
+    body = ("The daily check found known vulnerabilities in the dependencies of the `main` "
+            "branches:\n\n" + "\n".join(lines) + f"\n\n[What to do]({GUIDE}). [Last check]({run}): "
+            "this issue is updated every day, and closed when no vulnerability is left.")
     if not issue:
         api("POST", issues, {"title": TITLE, "body": body, "labels": ["security"]})
         return lines
@@ -100,7 +100,7 @@ def report(results, repository, run):
     # An edited issue notifies nobody.
     new = [line for line in lines if line not in (issue["body"] or "").splitlines()]
     if new:
-        api("POST", f"{issues}/{issue['number']}/comments", {"body": "Nouveau :\n\n" + "\n".join(new)})
+        api("POST", f"{issues}/{issue['number']}/comments", {"body": "New:\n\n" + "\n".join(new)})
     return lines
 
 
@@ -112,7 +112,7 @@ def main():
         return
     results = [json.loads(path.read_text(encoding="utf-8")) for path in Path(sys.argv[2]).glob("*.json")]
     lines = report(results, os.environ["GITHUB_REPOSITORY"], os.environ["RUN_URL"])
-    print("\n".join(lines) or "Aucune faille connue.")
+    print("\n".join(lines) or "No known vulnerability.")
 
 
 if __name__ == "__main__":
