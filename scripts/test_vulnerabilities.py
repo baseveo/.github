@@ -27,6 +27,11 @@ def advisory(**changes):
         "findings": [{"version": "1.0.0"}], "patched_versions": ">=1.0.1", **changes}}})
 
 
+def image(system=None, **changes):
+    return json.dumps({"SchemaVersion": 2, "Metadata": {"OS": {"Family": "debian", "Name": "13.8", **(system or {})}},
+                       "Results": [{"Class": "os-pkgs", "Type": "debian", **changes}]})
+
+
 def result(*vulnerabilities_found):
     return {"repository": "baseveo-auth", "vulnerabilities": list(vulnerabilities_found)}
 
@@ -49,11 +54,35 @@ class Read(unittest.TestCase):
         self.assertEqual(vulnerabilities.read_pnpm(advisory(patched_versions="<0.0.0"))[0]["fixed"], "")
         self.assertEqual(vulnerabilities.read_pnpm('{"advisories": {}}'), [])
 
+    def test_image_package(self):
+        found = vulnerabilities.read_trivy(image(Vulnerabilities=[{
+            "VulnerabilityID": "CVE-2099-3", "PkgName": "apt", "InstalledVersion": "3.0.1", "FixedVersion": "3.0.2",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2099-3", "Severity": "HIGH"}]))
+        self.assertEqual(found, [{"name": "CVE-2099-3", "url": "https://avd.aquasec.com/nvd/cve-2099-3",
+                                  "package": "apt", "version": "3.0.1", "fixed": "3.0.2"}])
+        self.assertEqual(vulnerabilities.read_trivy(image()), [])
+
+    def test_a_line_tells_an_image_from_the_code(self):
+        output = image(Vulnerabilities=[{"VulnerabilityID": "CVE-2099-3", "PkgName": "apt", "InstalledVersion": "3.0.1",
+                                         "FixedVersion": "3.0.2", "PrimaryURL": "https://example.org"}])
+        with patch.object(vulnerabilities.sys, "argv", ["", "read", "trivy", "baseveo-auth", "output"]), \
+                patch.object(vulnerabilities.Path, "read_text", return_value=output), \
+                patch("builtins.print") as printed:
+            vulnerabilities.main()
+        read = json.loads(printed.call_args.args[0])
+        self.assertEqual(vulnerabilities.describe(read["repository"], read["vulnerabilities"][0]),
+                         "- **baseveo-auth image**: [CVE-2099-3](https://example.org) in `apt` 3.0.1, fixed in `3.0.2`")
+
     def test_a_failure_is_never_an_empty_result(self):
         for reader, output in ((vulnerabilities.read_govulncheck, ""),
                                (vulnerabilities.read_govulncheck, stream(CONFIG)[:-4]),
                                (vulnerabilities.read_pnpm, ""),
-                               (vulnerabilities.read_pnpm, '{"error": {"code": "ERR_PNPM_AUDIT_BAD_RESPONSE"}}')):
+                               (vulnerabilities.read_pnpm, '{"error": {"code": "ERR_PNPM_AUDIT_BAD_RESPONSE"}}'),
+                               (vulnerabilities.read_trivy, ""),
+                               (vulnerabilities.read_trivy, "{}"),
+                               # A system that Trivy does not know, then one without advisories any more.
+                               (vulnerabilities.read_trivy, '{"SchemaVersion": 2, "Metadata": {}}'),
+                               (vulnerabilities.read_trivy, image(system={"EOSL": True}))):
             with self.subTest(reader=reader.__name__, output=output), self.assertRaises(ValueError):
                 reader(output)
 
