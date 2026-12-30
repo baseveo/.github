@@ -1,5 +1,5 @@
-# Looks every day for known vulnerabilities in the dependencies of every repository, on main: one can
-# be published without any change here. Keeps a single issue in this repository, opened when there is
+# Looks every day for known vulnerabilities in the dependencies of every repository, on main, and in
+# the system packages of the images: one can be published without any change here. Keeps a single issue in this repository, opened when there is
 # one and closed when there is none. If a check cannot run, the workflow fails and the issue stays as
 # it is.
 name: vulnerabilities
@@ -99,9 +99,77 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The Go code of the images is left to govulncheck, which knows whether the affected part is called.
+  images:
+    if: github.repository == 'baseveo/.github'
+    name: ${{ matrix.repository }} (trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        repository:
+          - baseveo-auth
+          - baseveo-functions
+          - baseveo-gateway
+          - baseveo-infra
+          - baseveo-meta
+          - baseveo-realtime
+          - baseveo-rest
+          - baseveo-storage
+          - baseveo-studio
+    env:
+      REPOSITORY: ${{ matrix.repository }}
+      # Never pin it by tag only: in March 2026, malicious images were published under Trivy's name
+      # (GHSA-69fq-xp46-6x23). To upgrade, take a version published for more than a week.
+      TRIVY: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tools
+          persist-credentials: false
+      # Each server builds the PostgreSQL image itself: scan what it would build today.
+      - if: matrix.repository == 'baseveo-infra'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Baseveo/baseveo-infra
+          ref: main
+          path: source
+          persist-credentials: false
+      - name: Get the image
+        run: |
+          image="ghcr.io/baseveo/$REPOSITORY:latest"
+          if [ "$REPOSITORY" = baseveo-infra ]; then
+            image=postgres-to-scan
+            docker build --pull --tag "$image" source/compose/postgres
+          else
+            # A release moves this tag, a pre-release does not.
+            docker pull "$image"
+          fi
+          mkdir "$RUNNER_TEMP/image"
+          docker save --output "$RUNNER_TEMP/image/image.tar" "$image"
+      - name: Look for known vulnerabilities in the system packages
+        # Trivy only gets the image: no token, and no access to Docker. With this format, a
+        # vulnerability is not an error: only a check that could not run is.
+        run: |
+          docker run --rm --volume "$RUNNER_TEMP/image:/image:ro" "$TRIVY" image --input /image/image.tar \
+            --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed \
+            --format json > "$RUNNER_TEMP/output"
+      - name: Read the result
+        run: |
+          mkdir "$RUNNER_TEMP/result"
+          python3 -I tools/scripts/vulnerabilities.py read trivy "$REPOSITORY" "$RUNNER_TEMP/output" |
+            tee "$RUNNER_TEMP/result/$REPOSITORY-trivy.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.repository }}-trivy
+          path: ${{ runner.temp }}/result
+          if-no-files-found: error
+          retention-days: 7
+
   # Runs only when every check gave a result.
   report:
-    needs: check
+    needs: [check, images]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

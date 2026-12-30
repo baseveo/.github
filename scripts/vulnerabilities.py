@@ -53,7 +53,24 @@ def read_pnpm(output):
     } for advisory in advisories.values()]
 
 
-READERS = {"govulncheck": read_govulncheck, "pnpm": read_pnpm}
+def read_trivy(output):
+    report = json.loads(output)
+    system = report.get("Metadata", {}).get("OS") or {}
+    packages = [result for result in report.get("Results") or [] if result.get("Class") == "os-pkgs"]
+    # Trivy also succeeds, with nothing found, when it does not know the system of the image, or
+    # when that system is no longer supported and so gets no more advisories.
+    if not packages or system.get("EOSL"):
+        raise ValueError("Not a report of trivy about the packages of a supported system")
+    return [{
+        "name": vulnerability["VulnerabilityID"],
+        "url": vulnerability["PrimaryURL"],
+        "package": vulnerability["PkgName"],
+        "version": vulnerability["InstalledVersion"],
+        "fixed": vulnerability["FixedVersion"],
+    } for result in packages for vulnerability in result.get("Vulnerabilities", [])]
+
+
+READERS = {"govulncheck": read_govulncheck, "pnpm": read_pnpm, "trivy": read_trivy}
 
 
 def describe(repository, vulnerability):
@@ -91,7 +108,7 @@ def report(results, repository, run):
             api("PATCH", f"{issues}/{issue['number']}", {"state": "closed", "state_reason": "completed"})
         return lines
     body = ("The daily check found known vulnerabilities in the dependencies of the `main` "
-            "branches:\n\n" + "\n".join(lines) + f"\n\n[What to do]({GUIDE}). [Last check]({run}): "
+            "branches or in the system packages of the latest images:\n\n" + "\n".join(lines) + f"\n\n[What to do]({GUIDE}). [Last check]({run}): "
             "this issue is updated every day, and closed when no vulnerability is left.")
     if not issue:
         api("POST", issues, {"title": TITLE, "body": body, "labels": ["security"]})
@@ -108,7 +125,8 @@ def main():
     if sys.argv[1] == "read":
         check, repository, output = sys.argv[2:]
         found = READERS[check](Path(output).read_text(encoding="utf-8"))
-        print(json.dumps({"repository": repository, "vulnerabilities": found}))
+        origin = f"{repository} image" if check == "trivy" else repository
+        print(json.dumps({"repository": origin, "vulnerabilities": found}))
         return
     results = [json.loads(path.read_text(encoding="utf-8")) for path in Path(sys.argv[2]).glob("*.json")]
     lines = report(results, os.environ["GITHUB_REPOSITORY"], os.environ["RUN_URL"])
