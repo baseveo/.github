@@ -234,9 +234,10 @@ tag_and_push baseveo-infra
 wait_for_all baseveo-infra
 
 echo
-echo "Before the CLI (releasing.md, step 3): rehearse a server install from the Infra tag"
-echo "$version, with the published images and 'bash compose/check-release.sh'."
-read -r -p "Type continue once it works, to tag the CLI: " answer
+echo "Before the CLI (releasing.md, step 3): the workflow 'published' of Infra now installs, upgrades"
+echo "and restores a server with the published images. It takes a few minutes:"
+echo "  https://github.com/$owner/baseveo-infra/actions/workflows/published.yml?query=branch%3A$version"
+read -r -p "Type continue once it is green, to tag the CLI: " answer
 if [ "$answer" != continue ]; then
   echo "release.sh: stopped before the CLI. Keep existing tags immutable and follow the recovery procedure." >&2
   exit 1
