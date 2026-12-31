@@ -40,8 +40,7 @@ jobs:
           - { repository: baseveo-realtime, check: govulncheck }
           - { repository: baseveo-rest, check: govulncheck }
           - { repository: baseveo-storage, check: govulncheck }
-          # Its go.mod names no patch version: the image takes the latest one.
-          - { repository: baseveo-studio, check: govulncheck, folder: server, go: '1.27' }
+          - { repository: baseveo-studio, check: govulncheck, folder: server }
           - { repository: baseveo-js, check: pnpm }
           - { repository: baseveo-site, check: pnpm }
           - { repository: baseveo-studio, check: pnpm }
@@ -65,9 +64,7 @@ jobs:
       - if: matrix.check == 'govulncheck'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: ${{ matrix.go }}
-          go-version-file: ${{ !matrix.go && format('{0}/go.mod', env.FOLDER) || '' }}
-          check-latest: ${{ matrix.go != '' }}
+          go-version-file: ${{ env.FOLDER }}/go.mod
           cache: false
       - name: Look for known vulnerabilities in the Go code and its dependencies
         if: matrix.check == 'govulncheck'
