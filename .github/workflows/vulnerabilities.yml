@@ -99,7 +99,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The Go code of the images is left to govulncheck, which knows whether the affected part is called.
+  # The Go code of our images is left to govulncheck, which knows whether the affected part is called.
+  # Caddy's is scanned here: servers run its official image, which we do not build.
   images:
     if: github.repository == 'baseveo/.github'
     name: ${{ matrix.repository }} (trivy)
@@ -118,8 +119,10 @@ jobs:
           - baseveo-rest
           - baseveo-storage
           - baseveo-studio
+          - caddy
     env:
       REPOSITORY: ${{ matrix.repository }}
+      PACKAGES: ${{ matrix.repository == 'caddy' && 'os,library' || 'os' }}
       # Never pin it by tag only: in March 2026, malicious images were published under Trivy's name
       # (GHSA-69fq-xp46-6x23). To upgrade, take a version published for more than a week.
       TRIVY: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
@@ -128,8 +131,9 @@ jobs:
         with:
           path: tools
           persist-credentials: false
-      # Each server builds the PostgreSQL image itself: scan what it would build today.
-      - if: matrix.repository == 'baseveo-infra'
+      # Each server builds the PostgreSQL image itself: scan what it would build today. Infra also names
+      # the version of Caddy.
+      - if: matrix.repository == 'baseveo-infra' || matrix.repository == 'caddy'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Baseveo/baseveo-infra
@@ -142,18 +146,24 @@ jobs:
           if [ "$REPOSITORY" = baseveo-infra ]; then
             image=postgres-to-scan
             docker build --pull --tag "$image" source/compose/postgres
+          elif [ "$REPOSITORY" = caddy ]; then
+            image=caddy-to-scan
+            pinned=$(sed -n 's/^    image: \(caddy:.*\)$/\1/p' source/compose/docker-compose.production.yml)
+            test -n "$pinned"
+            docker pull "$pinned"
+            docker tag "$pinned" "$image"
           else
             # A release moves this tag, a pre-release does not.
             docker pull "$image"
           fi
           mkdir "$RUNNER_TEMP/image"
           docker save --output "$RUNNER_TEMP/image/image.tar" "$image"
-      - name: Look for known vulnerabilities in the system packages
+      - name: Look for known vulnerabilities in the packages of the image
         # Trivy only gets the image: no token, and no access to Docker. With this format, a
         # vulnerability is not an error: only a check that could not run is.
         run: |
           docker run --rm --volume "$RUNNER_TEMP/image:/image:ro" "$TRIVY" image --input /image/image.tar \
-            --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed \
+            --scanners vuln --pkg-types "$PACKAGES" --severity HIGH,CRITICAL --ignore-unfixed \
             --format json > "$RUNNER_TEMP/output"
       - name: Read the result
         run: |
