@@ -56,10 +56,10 @@ def read_pnpm(output):
 def read_trivy(output):
     report = json.loads(output)
     system = report.get("Metadata", {}).get("OS") or {}
-    packages = [result for result in report.get("Results") or [] if result.get("Class") == "os-pkgs"]
+    results = report.get("Results") or []
     # Trivy also succeeds, with nothing found, when it does not know the system of the image, or
     # when that system is no longer supported and so gets no more advisories.
-    if not packages or system.get("EOSL"):
+    if not any(result.get("Class") == "os-pkgs" for result in results) or system.get("EOSL"):
         raise ValueError("Not a report of trivy about the packages of a supported system")
     return [{
         "name": vulnerability["VulnerabilityID"],
@@ -67,7 +67,7 @@ def read_trivy(output):
         "package": vulnerability["PkgName"],
         "version": vulnerability["InstalledVersion"],
         "fixed": vulnerability["FixedVersion"],
-    } for result in packages for vulnerability in result.get("Vulnerabilities", [])]
+    } for result in results for vulnerability in result.get("Vulnerabilities", [])]
 
 
 READERS = {"govulncheck": read_govulncheck, "pnpm": read_pnpm, "trivy": read_trivy}
@@ -108,7 +108,7 @@ def report(results, repository, run):
             api("PATCH", f"{issues}/{issue['number']}", {"state": "closed", "state_reason": "completed"})
         return lines
     body = ("The daily check found known vulnerabilities in the dependencies of the `main` "
-            "branches or in the system packages of the latest images:\n\n" + "\n".join(lines) + f"\n\n[What to do]({GUIDE}). [Last check]({run}): "
+            "branches or in the images that servers run:\n\n" + "\n".join(lines) + f"\n\n[What to do]({GUIDE}). [Last check]({run}): "
             "this issue is updated every day, and closed when no vulnerability is left.")
     if not issue:
         api("POST", issues, {"title": TITLE, "body": body, "labels": ["security"]})

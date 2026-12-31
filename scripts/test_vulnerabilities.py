@@ -62,6 +62,17 @@ class Read(unittest.TestCase):
                                   "package": "apt", "version": "3.0.1", "fixed": "3.0.2"}])
         self.assertEqual(vulnerabilities.read_trivy(image()), [])
 
+    def test_a_program_of_an_image_counts_with_its_packages(self):
+        output = json.loads(image())
+        output["Results"].append({"Class": "lang-pkgs", "Type": "gobinary", "Vulnerabilities": [{
+            "VulnerabilityID": "CVE-2099-4", "PkgName": "stdlib", "InstalledVersion": "v1.27.3",
+            "FixedVersion": "1.27.5", "PrimaryURL": "https://example.org"}]})
+        self.assertEqual([found["package"] for found in vulnerabilities.read_trivy(json.dumps(output))], ["stdlib"])
+        # Without the packages of its system, the report is not complete.
+        del output["Results"][0]
+        with self.assertRaises(ValueError):
+            vulnerabilities.read_trivy(json.dumps(output))
+
     def test_a_line_tells_an_image_from_the_code(self):
         output = image(Vulnerabilities=[{"VulnerabilityID": "CVE-2099-3", "PkgName": "apt", "InstalledVersion": "3.0.1",
                                          "FixedVersion": "3.0.2", "PrimaryURL": "https://example.org"}])
