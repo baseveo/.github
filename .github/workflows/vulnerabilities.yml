@@ -97,7 +97,7 @@ jobs:
           retention-days: 7
 
   # The Go code of our images is left to govulncheck, which knows whether the affected part is called.
-  # Caddy's is scanned here: servers run its official image, which we do not build.
+  # Caddy's is scanned here: servers run the image that Infra pins, which can be older than its main.
   images:
     if: github.repository == 'baseveo/.github'
     name: ${{ matrix.repository }} (trivy)
@@ -145,7 +145,7 @@ jobs:
             docker build --pull --tag "$image" source/compose/postgres
           elif [ "$REPOSITORY" = caddy ]; then
             image=caddy-to-scan
-            pinned=$(sed -n 's/^    image: \(caddy:.*\)$/\1/p' source/compose/docker-compose.production.yml)
+            pinned=$(sed -n 's/^    image: \(.*caddy:.*@sha256:.*\)$/\1/p' source/compose/docker-compose.production.yml)
             test -n "$pinned"
             docker pull "$pinned"
             docker tag "$pinned" "$image"
