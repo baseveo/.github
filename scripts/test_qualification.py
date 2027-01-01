@@ -126,6 +126,22 @@ class Authorization(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, f"missing functions metric: {kind}_p50_us"):
                     self.validate()
 
+    def test_each_machine_has_its_own_budgets(self):
+        metrics = self.record["checks"]["functions-small"]["metrics"]
+        metrics["warm_p95_us"], metrics["successful_rps"] = 25000, 150
+        self.validate()
+        # What the small machine may take is too slow for the reference one.
+        self.record["checks"]["functions"]["metrics"] = dict(metrics)
+        with self.assertRaisesRegex(ValueError, "limit exceeded: functions\\."):
+            self.validate()
+        self.record = manifest()
+        self.record["checks"]["functions-small"]["metrics"]["successful_rps"] = 149
+        with self.assertRaisesRegex(ValueError, "below minimum: functions-small.successful_rps"):
+            self.validate()
+        del self.record["checks"]["functions-small"]
+        with self.assertRaisesRegex(ValueError, "missing check: functions-small"):
+            self.validate()
+
     def test_reject_json_key_shadowing(self):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             policy.unique([("ssr", "failed"), ("ssr", "success")])

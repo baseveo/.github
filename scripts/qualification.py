@@ -21,7 +21,7 @@ PREVIEW = {"ssr-review", "functions-review"}
 SUPPLY = {"sbom", "provenance", "signatures"}
 STABLE = {
     "platform": SUPPLY | PREVIEW | {
-        "ssr", "functions", "isolation", "load", "endurance-24h", "resilience",
+        "ssr", "functions", "functions-small", "isolation", "load", "endurance-24h", "resilience",
         "migrations", "restore", "observability", "documentation", "sdk-integration",
         "profiles", "audit", "tokens", "realtime", "storage", "numeric", "rollback",
     },
@@ -52,10 +52,21 @@ LIMITS = {
         "recovery_ms": 5000, "propagation_ms": 5000, "rollback_ms": 10000,
         "internal_errors_ppm": 999,
     },
+    # The second machine of the contract: 2 vCPU and 4 GiB.
+    "functions-small": {
+        "warm_p50_us": 8000, "warm_p95_us": 25000, "warm_p99_us": 50000,
+        "cold_p50_us": 200000, "cold_p95_us": 500000, "cold_p99_us": 900000,
+        "cold_quiet_p50_us": 200000, "cold_quiet_p95_us": 500000, "cold_quiet_p99_us": 900000,
+        "cold_alone_p50_us": 800000, "cold_alone_p95_us": 1000000, "cold_alone_p99_us": 1600000,
+        "auth_p50_us": 15000, "auth_p95_us": 40000, "auth_p99_us": 80000,
+        "recovery_ms": 5000, "propagation_ms": 5000, "rollback_ms": 10000,
+        "internal_errors_ppm": 999,
+    },
 }
 MINIMUMS = {
     "endurance-24h": {"seconds": 86400},
     "functions": {"successful_rps": 500, "seconds": 3600, "concurrent": 100},
+    "functions-small": {"successful_rps": 150, "seconds": 3600, "concurrent": 100},
 }
 
 
